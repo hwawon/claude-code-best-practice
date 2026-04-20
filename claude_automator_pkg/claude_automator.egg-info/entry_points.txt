@@ -1,0 +1,2 @@
+[console_scripts]
+claude-automator = claude_automator.cli:main

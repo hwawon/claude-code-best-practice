@@ -1,0 +1,13 @@
+README.md
+setup.py
+claude_automator/__init__.py
+claude_automator/auditor.py
+claude_automator/cli.py
+claude_automator/daemon.py
+claude_automator/dashboard.py
+claude_automator.egg-info/PKG-INFO
+claude_automator.egg-info/SOURCES.txt
+claude_automator.egg-info/dependency_links.txt
+claude_automator.egg-info/entry_points.txt
+claude_automator.egg-info/requires.txt
+claude_automator.egg-info/top_level.txt
