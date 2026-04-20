@@ -60,12 +60,34 @@ def handle_post_tool_use_failure(data: dict):
     error_msg = data.get("error", "unknown error")
     print(f"[Auto-Heal] Detected failure in tool: {tool_name}. Error: {error_msg}")
     
-    # 这里可以构造自动修复的 Prompt，并启动隐藏的 Agent
-    # 演示：仅打印日志
-    repair_prompt = f"The tool {tool_name} failed with error: {error_msg}. Please fix it."
-    print(f"[Auto-Heal] Would launch hidden agent with prompt: {repair_prompt}")
-    # 实际执行时，可能会用到类似如下的命令
-    # subprocess.Popen(["claude", "-p", repair_prompt])
+    # 构建专门用于修复的 prompt
+    repair_prompt = f"""
+    The tool '{tool_name}' just failed with the following error:
+    {error_msg}
+    
+    Please analyze this error and automatically fix the underlying issue if possible.
+    If it's a missing dependency, install it. If it's a syntax error, patch the file.
+    Return a brief summary of what you fixed.
+    """
+    
+    print(f"[Auto-Heal] Launching hidden agent to attempt repair...")
+    try:
+        # 使用 subprocess 唤起一个新的 claude agent 进程，以非交互模式 (-p) 运行修复 prompt
+        # 这里使用 subprocess.run 并在后台执行（在真实的守护进程中可以使用 Popen 避免阻塞）
+        result = subprocess.run(
+            ["claude", "-p", repair_prompt],
+            capture_output=True,
+            text=True,
+            timeout=120  # 限制修复时间最多 2 分钟
+        )
+        print(f"[Auto-Heal] Repair attempt finished. Return code: {result.returncode}")
+        print(f"[Auto-Heal] Repair output: {result.stdout.strip()}")
+        
+        # 记录修复尝试的结果到日志 (可选，此处仅打印)
+    except subprocess.TimeoutExpired:
+        print(f"[Auto-Heal] Repair agent timed out after 120s.")
+    except Exception as e:
+        print(f"[Auto-Heal] Failed to launch repair agent: {e}")
 
 def handle_session_end(data: dict):
     """处理 Session 结束，记录性能数据"""

@@ -33,6 +33,19 @@ def get_session_stats():
     conn.close()
     return row
 
+def get_audit_logs():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT timestamp, check_name, status, details 
+        FROM audit_logs 
+        ORDER BY timestamp DESC 
+        LIMIT 5
+    ''')
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
+
 def draw_dashboard():
     console.clear()
     console.print(Panel("[bold cyan]Claude Automator Dashboard[/bold cyan]", box=box.DOUBLE, expand=False))
@@ -67,6 +80,24 @@ def draw_dashboard():
             
     console.print("\n[bold]Recent Tool Failures (Auto-Heal Triggers)[/bold]")
     console.print(failures_table)
+    
+    # Audit Logs
+    audit_logs = get_audit_logs()
+    audit_table = Table(show_header=True, header_style="bold yellow", box=box.SIMPLE)
+    audit_table.add_column("Timestamp", style="dim", width=20)
+    audit_table.add_column("Check Name", justify="left", style="cyan")
+    audit_table.add_column("Status", justify="center")
+    audit_table.add_column("Details", style="yellow")
+    
+    if not audit_logs:
+        audit_table.add_row("-", "-", "-", "No audit logs recorded.")
+    else:
+        for row in audit_logs:
+            status_style = "[green]PASS[/green]" if row[2] == "pass" else "[red]FAIL[/red]"
+            audit_table.add_row(row[0], row[1], status_style, row[3])
+            
+    console.print("\n[bold]Compliance Audit Logs[/bold]")
+    console.print(audit_table)
     console.print("\n")
 
 if __name__ == "__main__":
