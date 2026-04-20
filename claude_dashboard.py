@@ -1,0 +1,73 @@
+import sqlite3
+from rich.console import Console
+from rich.table import Table
+from rich.panel import Panel
+from rich.layout import Layout
+from rich import box
+
+DB_PATH = "claude_metrics.db"
+console = Console()
+
+def get_tool_failures():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT tool_name, error_message, timestamp 
+        FROM tool_executions 
+        WHERE status = 'failure' 
+        ORDER BY timestamp DESC 
+        LIMIT 5
+    ''')
+    rows = cursor.fetchall()
+    conn.close()
+    return rows
+
+def get_session_stats():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT COUNT(*), SUM(total_cost_usd), SUM(total_input_tokens + total_output_tokens) 
+        FROM sessions
+    ''')
+    row = cursor.fetchone()
+    conn.close()
+    return row
+
+def draw_dashboard():
+    console.clear()
+    console.print(Panel("[bold cyan]Claude Automator Dashboard[/bold cyan]", box=box.DOUBLE, expand=False))
+    
+    # Session Stats
+    stats = get_session_stats()
+    total_sessions = stats[0] if stats[0] else 0
+    total_cost = stats[1] if stats[1] else 0.0
+    total_tokens = stats[2] if stats[2] else 0
+    
+    stats_table = Table(show_header=True, header_style="bold magenta", box=box.SIMPLE)
+    stats_table.add_column("Total Sessions", justify="center")
+    stats_table.add_column("Total Cost (USD)", justify="center")
+    stats_table.add_column("Total Tokens Used", justify="center")
+    stats_table.add_row(str(total_sessions), f"${total_cost:.4f}", str(total_tokens))
+    
+    console.print("\n[bold]Session Overview[/bold]")
+    console.print(stats_table)
+    
+    # Tool Failures
+    failures = get_tool_failures()
+    failures_table = Table(show_header=True, header_style="bold red", box=box.SIMPLE)
+    failures_table.add_column("Timestamp", style="dim", width=20)
+    failures_table.add_column("Tool", justify="right", style="cyan")
+    failures_table.add_column("Error Message", style="red")
+    
+    if not failures:
+        failures_table.add_row("-", "-", "No tool failures recorded.")
+    else:
+        for row in failures:
+            failures_table.add_row(row[2], row[0], row[1])
+            
+    console.print("\n[bold]Recent Tool Failures (Auto-Heal Triggers)[/bold]")
+    console.print(failures_table)
+    console.print("\n")
+
+if __name__ == "__main__":
+    draw_dashboard()

@@ -132,6 +132,13 @@
             "timeout": 5000,
             "async": true,
             "statusMessage": "PostToolUseFailure"
+          },
+          {
+            "type": "http",
+            "url": "http://127.0.0.1:18888/webhook",
+            "method": "POST",
+            "async": true,
+            "statusMessage": "NotifyDaemon"
           }
         ]
       }
